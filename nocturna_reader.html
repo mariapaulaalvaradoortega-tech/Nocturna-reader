@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Nocturna Reader · MPNocturna</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter, Lora (Serif literaria), JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#07070b',
+            midnight: '#0d1326',
+            twilight: '#131b36',
+            nocturna: {
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              glow: '#a855f7'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos base y scrollbar elegante */
+    body {
+      background-color: #07070b;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Ocultar scrollbar en listas horizontales pero permitir scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Scrollbar sutil en desktop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07070b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7c3aed;
+    }
+
+    /* Animaciones suaves */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.25); }
+      50% { box-shadow: 0 0 35px rgba(168, 85, 247, 0.45); }
+    }
+    .glow-card {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+
+    /* Temas de lectura */
+    .reader-theme-obsidian {
+      background-color: #07070b;
+      color: #d8dee9;
+    }
+    .reader-theme-purple {
+      background-color: #0e0a1a;
+      color: #e4ddf5;
+    }
+    .reader-theme-sepia {
+      background-color: #161310;
+      color: #dcd3c4;
+    }
+
+    /* Efecto lomo de libro en portadas */
+    .book-spine::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 10px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(0,0,0,0.45) 55%, rgba(255,255,255,0.06) 100%);
+      z-index: 10;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-slate-200 selection:bg-nocturna-600 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 1: LOCK SCREEN (BLOQUEO POR PIN)                             -->
+  <!-- ===================================================================== -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-obsidian via-midnight to-obsidian">
+    <!-- Decoración de fondo -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-nocturna-600/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-sm flex flex-col items-center text-center animate-fade-in">
+      <!-- Emblema -->
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-nocturna-600 to-indigo-900 flex items-center justify-center shadow-lg shadow-nocturna-600/30 border border-purple-400/20 mb-5 glow-card">
+        <i data-lucide="moon" class="w-8 h-8 text-purple-100"></i>
+      </div>
+
+      <h1 class="text-2xl font-bold tracking-tight text-white">Nocturna Reader</h1>
+      <p class="text-xs uppercase tracking-[0.2em] text-purple-300/70 mt-1 mb-6">Bóveda Privada · MPNocturna</p>
+
+      <!-- Indicadores de PIN (4 puntos) -->
+      <div id="pin-dots" class="flex gap-4 mb-3">
+        <div class="w-3.5 h-3.5 rounded-full border border-purple-400/40 bg-white/5 transition-all duration-200"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-purple-400/40 bg-white/5 transition-all duration-200"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-purple-400/40 bg-white/5 transition-all duration-200"></div>
+        <div class="w-3.5 h-3.5 rounded-full border border-purple-400/40 bg-white/5 transition-all duration-200"></div>
+      </div>
+
+      <p id="lock-status" class="h-5 text-xs text-rose-400 font-medium mb-4"></p>
+
+      <!-- Teclado numérico táctil -->
+      <div class="grid grid-cols-3 gap-3 w-full max-w-[260px] mb-6">
+        <button onclick="pressPinDigit('1')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">1</button>
+        <button onclick="pressPinDigit('2')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">2</button>
+        <button onclick="pressPinDigit('3')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">3</button>
+        <button onclick="pressPinDigit('4')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">4</button>
+        <button onclick="pressPinDigit('5')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">5</button>
+        <button onclick="pressPinDigit('6')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">6</button>
+        <button onclick="pressPinDigit('7')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">7</button>
+        <button onclick="pressPinDigit('8')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">8</button>
+        <button onclick="pressPinDigit('9')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">9</button>
+        <button onclick="quickUnlockDefault()" title="Acceso rápido PIN guardado" class="h-14 rounded-2xl bg-nocturna-600/20 hover:bg-nocturna-600/30 active:scale-95 border border-purple-500/30 flex items-center justify-center text-purple-300 text-xs font-medium transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
+        <button onclick="pressPinDigit('0')" class="pin-btn h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 text-xl font-semibold text-white transition">0</button>
+        <button onclick="backspacePin()" class="h-14 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] active:scale-95 border border-white/10 flex items-center justify-center text-slate-300 transition">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Botón discreto de configuración de API / PIN -->
+      <button onclick="openConfigModal()" class="text-xs text-slate-400 hover:text-purple-300 flex items-center gap-1.5 py-2 px-3 rounded-lg transition">
+        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+        <span>Configurar URL / PIN</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 2: BIBLIOTECA / ESTANTERÍA ESTILO WATTPAD                    -->
+  <!-- ===================================================================== -->
+  <div id="library-view" class="hidden min-h-screen pb-16">
+    <!-- Navbar superior -->
+    <header class="sticky top-0 z-30 bg-obsidian/85 backdrop-blur-xl border-b border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-nocturna-600 to-indigo-900 flex items-center justify-center shadow-md shadow-nocturna-600/25 border border-purple-400/20">
+            <i data-lucide="book-open" class="w-4 h-4 text-purple-100"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">Nocturna Reader</h1>
+            <span class="text-[11px] text-purple-300/70 font-medium">Drive Sync · MPNocturna</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Botón Sincronizar Drive -->
+          <button id="btn-sync" onclick="refreshLibrary(true)" title="Actualizar historias desde Drive" class="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-300 hover:text-purple-300 transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Botón Config -->
+          <button onclick="openConfigModal()" title="Configurar conexión" class="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-slate-300 hover:text-purple-300 transition active:scale-95">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Botón Bloquear -->
+          <button onclick="lockApp()" title="Bloquear aplicación" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 text-xs font-medium transition active:scale-95">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Bloquear</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Estado de Carga Global de Biblioteca -->
+    <div id="library-loader" class="hidden flex flex-col items-center justify-center py-28 px-4 text-center">
+      <div class="relative w-14 h-14 mb-5">
+        <div class="absolute inset-0 rounded-full border-2 border-purple-500/20"></div>
+        <div class="absolute inset-0 rounded-full border-2 border-t-nocturna-glow animate-spin"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <i data-lucide="sparkles" class="w-5 h-5 text-purple-300 animate-pulse"></i>
+        </div>
+      </div>
+      <p class="text-sm font-medium text-purple-200">Conectando con tu bóveda de Drive...</p>
+      <p class="text-xs text-slate-400 mt-1 max-w-xs">Escaneando tus universos y cargando el progreso de lectura</p>
+    </div>
+
+    <!-- Mensaje de Error de Conexión -->
+    <div id="library-error" class="hidden max-w-md mx-auto mt-16 p-6 rounded-2xl bg-rose-950/30 border border-rose-500/30 text-center">
+      <i data-lucide="wifi-off" class="w-10 h-10 text-rose-400 mx-auto mb-3"></i>
+      <h3 class="text-base font-semibold text-white">No se pudo conectar con Drive</h3>
+      <p id="library-error-msg" class="text-xs text-rose-200/80 mt-1 mb-4">Verifica tu conexión a internet o que el PIN y la URL del script sean correctos.</p>
+      <div class="flex justify-center gap-2">
+        <button onclick="refreshLibrary(true)" class="px-4 py-2 rounded-xl bg-nocturna-600 hover:bg-nocturna-500 text-white text-xs font-medium transition">Reintentar</button>
+        <button onclick="openConfigModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-medium transition">Revisar URL / PIN</button>
+      </div>
+    </div>
+
+    <!-- Contenido Principal de la Biblioteca -->
+    <main id="library-content" class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-8 animate-fade-in">
+      
+      <!-- SECCIÓN: SEGUIR LEYENDO (CONTINUE READING) -->
+      <section id="continue-reading-section" class="hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-purple-300 flex items-center gap-2">
+            <i data-lucide="bookmark-check" class="w-4 h-4 text-nocturna-glow"></i>
+            <span>Seguir leyendo</span>
+          </h2>
+          <span id="continue-count" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div id="continue-reading-list" class="flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
+          <!-- Tarjetas inyectadas dinámicamente -->
+        </div>
+      </section>
+
+      <!-- BARRA DE BÚSQUEDA Y FILTROS POR UNIVERSO -->
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <!-- Buscador -->
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input 
+              id="search-input" 
+              type="text" 
+              placeholder="Buscar historia por título o universo..." 
+              oninput="handleSearch(this.value)"
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-midnight/90 border border-white/10 focus:border-nocturna-500 focus:ring-1 focus:ring-nocturna-500 text-sm text-white placeholder-slate-400 outline-none transition"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-slate-400">
+            <span id="stories-counter">0 historias</span>
+          </div>
+        </div>
+
+        <!-- Chips de Universos -->
+        <div id="universe-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Chips generados dinámicamente -->
+        </div>
+      </section>
+
+      <!-- CUADRÍCULA DE HISTORIAS (ESTANTERÍA) -->
+      <section>
+        <div id="stories-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+          <!-- Libros generados dinámicamente -->
+        </div>
+
+        <!-- Estado vacío cuando no hay resultados en el filtro -->
+        <div id="empty-filter-state" class="hidden py-16 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-3 text-slate-400">
+            <i data-lucide="book-x" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-medium text-slate-300">No se encontraron historias aquí</p>
+          <p class="text-xs text-slate-500 mt-1">Prueba cambiando el filtro de universo o el término de búsqueda.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: DETALLES DE LA HISTORIA (ESTILO WATTPAD PREVIEW)               -->
+  <!-- ===================================================================== -->
+  <div id="story-modal" class="fixed inset-0 z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md">
+    <div class="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-gradient-to-b from-midnight to-obsidian border border-purple-500/20 shadow-2xl overflow-hidden animate-fade-in">
+      
+      <!-- Botón cerrar modal -->
+      <button onclick="closeStoryModal()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 flex items-center justify-center text-slate-200 transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Cabecera con portada y metadatos -->
+      <div class="p-6 pb-5 flex flex-col sm:flex-row gap-5 items-center sm:items-start border-b border-white/[0.07]">
+        <!-- Portada Mini -->
+        <div id="modal-cover" class="w-32 h-48 shrink-0 rounded-xl shadow-xl relative overflow-hidden book-spine flex flex-col justify-between p-3.5 border border-white/15">
+          <!-- Se rellena con JS -->
+        </div>
+
+        <!-- Info y acciones -->
+        <div class="flex-1 text-center sm:text-left flex flex-col justify-between min-h-[180px]">
+          <div>
+            <span id="modal-universe" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-nocturna-600/25 text-purple-300 border border-purple-500/30 mb-2">
+              Universo
+            </span>
+            <h2 id="modal-title" class="text-xl sm:text-2xl font-bold text-white leading-snug">Título de la Historia</h2>
+            <p id="modal-updated" class="text-xs text-slate-400 mt-1.5 flex items-center justify-center sm:justify-start gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Actualizado recientemente</span>
+            </p>
+          </div>
+
+          <!-- Botones de acción -->
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-5">
+            <button id="modal-read-btn" onclick="startReadingFromModal()" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-gradient-to-r from-nocturna-600 to-purple-600 hover:from-nocturna-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-nocturna-600/30 flex items-center justify-center gap-2 transition active:scale-95">
+              <i data-lucide="book-open-check" class="w-4 h-4"></i>
+              <span id="modal-read-btn-text">Leer ahora</span>
+            </button>
+
+            <button id="modal-fav-btn" onclick="toggleFavoriteFromModal()" class="px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 flex items-center gap-2 text-sm font-medium transition active:scale-95">
+              <i id="modal-fav-icon" data-lucide="heart" class="w-4 h-4"></i>
+              <span id="modal-fav-text">Favorito</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de Capítulos -->
+      <div class="flex-1 overflow-y-auto p-6 pt-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-purple-300 flex items-center gap-2">
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <span>Tabla de contenidos</span>
+          </h3>
+          <span id="modal-chapters-count" class="text-xs text-slate-400">Cargando...</span>
+        </div>
+
+        <!-- Loader de capítulos -->
+        <div id="modal-chapters-loader" class="py-10 flex flex-col items-center justify-center text-center">
+          <div class="w-7 h-7 rounded-full border-2 border-purple-500/20 border-t-nocturna-glow animate-spin mb-2"></div>
+          <p class="text-xs text-slate-400">Extrayendo capítulos desde Google Docs...</p>
+        </div>
+
+        <!-- Lista -->
+        <div id="modal-chapters-list" class="space-y-1.5">
+          <!-- Capítulos inyectados dinámicamente -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 3: MODO LECTURA INMERSIVO (READER VIEW)                      -->
+  <!-- ===================================================================== -->
+  <div id="reader-view" class="hidden min-h-screen reader-theme-obsidian transition-colors duration-300">
+    
+    <!-- Barra superior de progreso de lectura (Scroll) -->
+    <div class="fixed top-0 left-0 right-0 h-1 z-50 bg-white/5">
+      <div id="reader-scroll-bar" class="h-full bg-gradient-to-r from-nocturna-600 via-purple-500 to-indigo-400 w-0 transition-all duration-100"></div>
+    </div>
+
+    <!-- Barra de herramientas flotante (se oculta al bajar) -->
+    <header id="reader-header" class="fixed top-1 left-0 right-0 z-40 transition-transform duration-300">
+      <div class="max-w-3xl mx-auto px-3 sm:px-4">
+        <div class="h-14 px-3 rounded-2xl bg-midnight/90 backdrop-blur-xl border border-white/10 shadow-xl flex items-center justify-between gap-2">
+          
+          <!-- Botón volver -->
+          <button onclick="exitReader()" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-1.5 shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span class="text-xs font-medium hidden sm:inline">Biblioteca</span>
+          </button>
+
+          <!-- Selector rápido de capítulos (Índice) -->
+          <div class="flex-1 min-w-0 flex justify-center">
+            <button onclick="toggleChapterDrawer()" class="max-w-full px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 flex items-center gap-2 text-xs font-medium text-purple-100 truncate transition">
+              <span id="reader-header-chapter" class="truncate">Capítulo 1</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-purple-300 shrink-0"></i>
+            </button>
+          </div>
+
+          <!-- Botón Ajustes Tipográficos (Aa) -->
+          <button onclick="toggleReaderSettings()" class="px-3 py-2 rounded-xl bg-nocturna-600/20 hover:bg-nocturna-600/35 border border-purple-500/30 text-purple-200 text-xs font-bold tracking-wide shrink-0 transition">
+            Aa
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Panel flotante de Ajustes de Lectura (Aa) -->
+    <div id="reader-settings-panel" class="hidden fixed top-16 right-3 sm:right-auto sm:left-1/2 sm:translate-x-[110px] z-50 w-72 p-4 rounded-2xl bg-midnight/95 backdrop-blur-2xl border border-purple-500/25 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-purple-300">Ajustes de lectura</span>
+        <button onclick="toggleReaderSettings()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Tamaño de letra -->
+      <div>
+        <label class="text-[11px] text-slate-400 block mb-1.5">Tamaño de texto</label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button onclick="setReaderSetting('fontSize', 'sm')" data-setting="fontSize-sm" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-medium">A-</button>
+          <button onclick="setReaderSetting('fontSize', 'md')" data-setting="fontSize-md" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm font-medium">A</button>
+          <button onclick="setReaderSetting('fontSize', 'lg')" data-setting="fontSize-lg" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-base font-medium">A+</button>
+          <button onclick="setReaderSetting('fontSize', 'xl')" data-setting="fontSize-xl" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-lg font-medium">A++</button>
+        </div>
+      </div>
+
+      <!-- Tipografía -->
+      <div>
+        <label class="text-[11px] text-slate-400 block mb-1.5">Tipografía</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setReaderSetting('fontFamily', 'sans')" data-setting="fontFamily-sans" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-sans">Sans</button>
+          <button onclick="setReaderSetting('fontFamily', 'serif')" data-setting="fontFamily-serif" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-serif">Serif</button>
+          <button onclick="setReaderSetting('fontFamily', 'mono')" data-setting="fontFamily-mono" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono">Mono</button>
+        </div>
+      </div>
+
+      <!-- Interlineado -->
+      <div>
+        <label class="text-[11px] text-slate-400 block mb-1.5">Espaciado de líneas</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setReaderSetting('lineHeight', 'compact')" data-setting="lineHeight-compact" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs">Compacto</button>
+          <button onclick="setReaderSetting('lineHeight', 'normal')" data-setting="lineHeight-normal" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs">Cómodo</button>
+          <button onclick="setReaderSetting('lineHeight', 'relaxed')" data-setting="lineHeight-relaxed" class="setting-btn py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs">Amplio</button>
+        </div>
+      </div>
+
+      <!-- Tema nocturno -->
+      <div>
+        <label class="text-[11px] text-slate-400 block mb-1.5">Ambiente nocturno</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setReaderSetting('theme', 'obsidian')" data-setting="theme-obsidian" class="setting-btn py-2 rounded-lg bg-[#07070b] border border-white/20 text-[11px] text-slate-200">Noche</button>
+          <button onclick="setReaderSetting('theme', 'purple')" data-setting="theme-purple" class="setting-btn py-2 rounded-lg bg-[#0e0a1a] border border-purple-500/30 text-[11px] text-purple-200">Púrpura</button>
+          <button onclick="setReaderSetting('theme', 'sepia')" data-setting="theme-sepia" class="setting-btn py-2 rounded-lg bg-[#161310] border border-amber-500/20 text-[11px] text-amber-100/80">Sepia</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer / Desplegable Rápido de Capítulos -->
+    <div id="chapter-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-md max-h-[75vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-midnight border border-purple-500/25 shadow-2xl overflow-hidden animate-fade-in">
+        <div class="p-4 border-b border-white/10 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-purple-300">Índice de capítulos</p>
+            <h3 id="drawer-story-title" class="text-sm font-bold text-white truncate max-w-[260px]">Historia</h3>
+          </div>
+          <button onclick="toggleChapterDrawer()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="drawer-chapters-list" class="p-3 overflow-y-auto space-y-1">
+          <!-- Capítulos -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Área de lectura del capítulo -->
+    <article class="max-w-2xl mx-auto px-5 sm:px-8 pt-24 pb-24">
+      <!-- Encabezado del capítulo -->
+      <div class="mb-10 pb-6 border-b border-white/10 text-center">
+        <p id="reader-story-name" class="text-xs uppercase tracking-[0.18em] text-purple-400 font-medium mb-2">Título de la historia</p>
+        <h1 id="reader-chapter-title" class="text-2xl sm:text-3xl font-bold text-white leading-tight">Capítulo 1</h1>
+        <p id="reader-chapter-meta" class="text-xs text-slate-400 mt-3">Capítulo 1 de 1</p>
+      </div>
+
+      <!-- Párrafos del capítulo -->
+      <div id="reader-paragraphs" class="font-serif text-lg leading-relaxed space-y-5">
+        <!-- Texto inyectado dinámicamente -->
+      </div>
+
+      <!-- Separador ornamental fin de capítulo -->
+      <div class="my-14 flex items-center justify-center gap-3 text-purple-400/50">
+        <span class="h-px w-12 bg-purple-500/20"></span>
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span class="h-px w-12 bg-purple-500/20"></span>
+      </div>
+
+      <!-- Navegación entre capítulos -->
+      <div class="flex items-center justify-between gap-3">
+        <button id="btn-prev-chapter" onclick="changeChapter(-1)" class="flex-1 py-3.5 px-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-30 disabled:pointer-events-none border border-white/10 text-sm font-medium text-slate-200 flex items-center justify-center gap-2 transition active:scale-95">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>Capítulo anterior</span>
+        </button>
+
+        <button id="btn-next-chapter" onclick="changeChapter(1)" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-nocturna-600 to-purple-600 hover:from-nocturna-500 hover:to-purple-500 disabled:opacity-30 disabled:pointer-events-none text-sm font-semibold text-white shadow-lg shadow-nocturna-600/25 flex items-center justify-center gap-2 transition active:scale-95">
+          <span>Siguiente capítulo</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIGURACIÓN DE URL / PIN                                     -->
+  <!-- ===================================================================== -->
+  <div id="config-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-md p-6 rounded-3xl bg-midnight border border-purple-500/25 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="database" class="w-4 h-4 text-purple-400"></i>
+          <span>Conexión con Google Apps Script</span>
+        </h3>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400">Si en el futuro implementas una nueva versión de tu script en Drive, actualiza aquí la URL o el PIN.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-medium text-slate-300 block mb-1">URL de la Web App (/exec)</label>
+          <input id="config-url-input" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/10 focus:border-nocturna-500 text-xs text-slate-200 outline-none" />
+        </div>
+
+        <div>
+          <label class="text-xs font-medium text-slate-300 block mb-1">PIN de acceso (4 dígitos)</label>
+          <input id="config-pin-input" type="text" maxlength="6" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/10 focus:border-nocturna-500 text-sm text-white tracking-widest outline-none" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="resetDefaultConfig()" class="text-xs text-purple-300 hover:underline">Restaurar valores por defecto</button>
+        <div class="flex gap-2">
+          <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300">Cancelar</button>
+          <button onclick="saveConfigModal()" class="px-4 py-2 rounded-xl bg-nocturna-600 hover:bg-nocturna-500 text-xs font-semibold text-white">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificación sutil -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-midnight/95 border border-purple-500/30 text-xs font-medium text-purple-100 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-nocturna-glow"></i>
+    <span id="toast-msg">Guardado</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT DE NOCTURNA READER                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // ================= CONSTANTES POR DEFECTO =================
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzWXbnumuA0-qc9Y98dFra0tUBDtbKHEJu3Wi4658Pf8RicgYDZIiUw8A7VUZOdxt3glQ/exec";
+    const DEFAULT_PIN = "2011";
+
+    // Actualizar automáticamente si había una URL antigua guardada en localStorage
+    const savedUrl = localStorage.getItem('nr_api_url');
+    if (savedUrl && savedUrl !== DEFAULT_API_URL) {
+      localStorage.setItem('nr_api_url', DEFAULT_API_URL);
+    }
+
+    // ================= ESTADO GLOBAL DE LA APP =================
+    let state = {
+      apiUrl: DEFAULT_API_URL,
+      pin: localStorage.getItem('nr_validated_pin') || "",
+      pinInput: "",
+      stories: [],
+      storyCache: {}, // Cache de historias abiertas { [id]: { id, title, chapters } }
+      progress: JSON.parse(localStorage.getItem('nr_progress') || '{}'),
+      selectedUniverse: "Todos",
+      searchQuery: "",
+      activeModalStoryId: null,
+      reader: {
+        storyId: null,
+        chapterIndex: 0,
+        lastScrollY: 0
+      },
+      settings: JSON.parse(localStorage.getItem('nr_reader_settings') || JSON.stringify({
+        fontSize: 'md',
+        fontFamily: 'serif',
+        lineHeight: 'normal',
+        theme: 'obsidian'
+      }))
+    };
+
+    // ================= INICIALIZACIÓN =================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      applyReaderSettings();
+
+      // Si ya existe un PIN validado previamente en este dispositivo, entra directo
+      if (state.pin) {
+        unlockAndLoadLibrary(state.pin);
+      } else {
+        showLockScreen();
+      }
+
+      // Soporte de teclado físico para el PIN
+      window.addEventListener('keydown', (e) => {
+        if (!document.getElementById('lock-screen').classList.contains('hidden')) {
+          if (e.key >= '0' && e.key <= '9') pressPinDigit(e.key);
+          if (e.key === 'Backspace') backspacePin();
+        }
+      });
+
+      // Control de scroll en el modo lectura (ocultar/mostrar header + barra progreso)
+      window.addEventListener('scroll', handleReaderScroll, { passive: true });
+    });
+
+    // ================= PANTALLA DE BLOQUEO (PIN) =================
+    function showLockScreen() {
+      state.pinInput = "";
+      updatePinDots();
+      document.getElementById('lock-status').textContent = "";
+      document.getElementById('lock-screen').classList.remove('hidden');
+      document.getElementById('library-view').classList.add('hidden');
+      document.getElementById('reader-view').classList.add('hidden');
+    }
+
+    function lockApp() {
+      localStorage.removeItem('nr_validated_pin');
+      state.pin = "";
+      showLockScreen();
+      showToast("Bóveda bloqueada");
+    }
+
+    function pressPinDigit(digit) {
+      if (state.pinInput.length >= 4) return;
+      state.pinInput += digit;
+      updatePinDots();
+
+      if (state.pinInput.length === 4) {
+        validatePinAndEnter(state.pinInput);
+      }
+    }
+
+    function backspacePin() {
+      state.pinInput = state.pinInput.slice(0, -1);
+      updatePinDots();
+      document.getElementById('lock-status').textContent = "";
+    }
+
+    function quickUnlockDefault() {
+      const targetPin = localStorage.getItem('nr_custom_default_pin') || DEFAULT_PIN;
+      state.pinInput = targetPin;
+      updatePinDots();
+      validatePinAndEnter(targetPin);
+    }
+
+    function updatePinDots() {
+      const dots = document.getElementById('pin-dots').children;
+      for (let i = 0; i < 4; i++) {
+        if (i < state.pinInput.length) {
+          dots[i].classList.add('bg-nocturna-glow', 'border-nocturna-glow', 'scale-110');
+          dots[i].classList.remove('bg-white/5', 'border-purple-400/40');
+        } else {
+          dots[i].classList.remove('bg-nocturna-glow', 'border-nocturna-glow', 'scale-110');
+          dots[i].classList.add('bg-white/5', 'border-purple-400/40');
+        }
+      }
+    }
+
+    async function validatePinAndEnter(candidatePin) {
+      const statusEl = document.getElementById('lock-status');
+      statusEl.className = "h-5 text-xs text-purple-300 font-medium mb-4 animate-pulse";
+      statusEl.textContent = "Verificando acceso en Drive...";
+
+      try {
+        const res = await fetch(`${state.apiUrl}?pin=${encodeURIComponent(candidatePin)}&action=library`);
+        const data = await res.json();
+
+        if (data.error) {
+          statusEl.className = "h-5 text-xs text-rose-400 font-medium mb-4";
+          statusEl.textContent = "PIN incorrecto. Intenta de nuevo.";
+          state.pinInput = "";
+          setTimeout(updatePinDots, 300);
+          return;
+        }
+
+        // PIN válido: guardamos sesión y datos iniciales
+        state.pin = candidatePin;
+        localStorage.setItem('nr_validated_pin', candidatePin);
+        state.stories = data.stories || [];
+
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('library-view').classList.remove('hidden');
+
+        // Cargar progreso sincronizado desde Drive en paralelo
+        await fetchCloudProgress();
+        renderLibrary();
+      } catch (err) {
+        statusEl.className = "h-5 text-xs text-rose-400 font-medium mb-4";
+        statusEl.textContent = "Error de red con Google Apps Script.";
+        state.pinInput = "";
+        updatePinDots();
+      }
+    }
+
+    async function unlockAndLoadLibrary(savedPin) {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('library-view').classList.remove('hidden');
+      await refreshLibrary(false);
+    }
+
+    // ================= CONEXIÓN CON DRIVE (BIBLIOTECA Y PROGRESO) =================
+    // Helper híbrido: intenta fetch estándar y hace fallback automático a JSONP si el entorno bloquea CORS/redirects
+    function callAppsScript(params) {
+      const query = new URLSearchParams(params).toString();
+      const fullUrl = `${state.apiUrl}?${query}`;
+
+      return fetch(fullUrl, { redirect: 'follow' })
+        .then(res => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .catch(() => {
+          return new Promise((resolve, reject) => {
+            const cbName = 'nr_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const script = document.createElement('script');
+            const timer = setTimeout(() => {
+              cleanup();
+              reject(new Error('Tiempo de espera agotado al conectar con Drive'));
+            }, 12000);
+
+            function cleanup() {
+              clearTimeout(timer);
+              delete window[cbName];
+              if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[cbName] = (data) => {
+              cleanup();
+              resolve(data);
+            };
+
+            script.onerror = () => {
+              cleanup();
+              reject(new Error('No se pudo cargar el script desde Google'));
+            };
+
+            script.src = `${fullUrl}&callback=${cbName}`;
+            document.body.appendChild(script);
+          });
+        });
+    }
+
+    async function validatePinAndEnter(candidatePin) {
+      const statusEl = document.getElementById('lock-status');
+      statusEl.className = "h-5 text-xs text-purple-300 font-medium mb-4 animate-pulse";
+      statusEl.textContent = "Verificando acceso en Drive...";
+
+      try {
+        const data = await callAppsScript({ pin: candidatePin, action: 'library' });
+
+        if (data.error) {
+          statusEl.className = "h-5 text-xs text-rose-400 font-medium mb-4";
+          statusEl.textContent = "PIN incorrecto. Intenta de nuevo.";
+          state.pinInput = "";
+          setTimeout(updatePinDots, 300);
+          return;
+        }
+
+        // PIN válido: guardamos sesión y datos iniciales
+        state.pin = candidatePin;
+        localStorage.setItem('nr_validated_pin', candidatePin);
+        state.stories = data.stories || [];
+
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('library-view').classList.remove('hidden');
+
+        // Cargar progreso sincronizado desde Drive en paralelo
+        await fetchCloudProgress();
+        renderLibrary();
+      } catch (err) {
+        statusEl.className = "h-5 text-xs text-rose-400 font-medium mb-4";
+        statusEl.textContent = "Error de red con Google Apps Script.";
+        state.pinInput = "";
+        updatePinDots();
+      }
+    }
+
+    async function unlockAndLoadLibrary(savedPin) {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('library-view').classList.remove('hidden');
+      await refreshLibrary(false);
+    }
+
+    async function refreshLibrary(showFeedback = false) {
+      const loader = document.getElementById('library-loader');
+      const content = document.getElementById('library-content');
+      const errorBox = document.getElementById('library-error');
+      const syncIcon = document.querySelector('#btn-sync i');
+
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+      if (state.stories.length === 0) {
+        loader.classList.remove('hidden');
+        content.classList.add('hidden');
+      }
+      errorBox.classList.add('hidden');
+
+      try {
+        const [libData, progData] = await Promise.all([
+          callAppsScript({ pin: state.pin, action: 'library' }),
+          callAppsScript({ pin: state.pin, action: 'getProgress' }).catch(() => ({}))
+        ]);
+
+        if (libData.error) {
+          lockApp();
+          return;
+        }
+
+        state.stories = libData.stories || [];
+        if (progData && !progData.error) {
+          state.progress = mergeProgress(state.progress, progData);
+          localStorage.setItem('nr_progress', JSON.stringify(state.progress));
+        }
+
+        loader.classList.add('hidden');
+        content.classList.remove('hidden');
+        renderLibrary();
+
+        if (showFeedback) showToast("Biblioteca sincronizada con Drive");
+      } catch (err) {
+        loader.classList.add('hidden');
+        if (state.stories.length === 0) {
+          errorBox.classList.remove('hidden');
+        } else {
+          content.classList.remove('hidden');
+          showToast("Sin conexión · Mostrando caché local");
+        }
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    async function fetchCloudProgress() {
+      try {
+        const cloudProg = await callAppsScript({ pin: state.pin, action: 'getProgress' });
+        if (cloudProg && !cloudProg.error) {
+          state.progress = mergeProgress(state.progress, cloudProg);
+          localStorage.setItem('nr_progress', JSON.stringify(state.progress));
+        }
+      } catch (e) {
+        console.warn("No se pudo obtener progreso remoto, usando local.");
+      }
+    }
+
+    function mergeProgress(local, remote) {
+      const merged = { ...remote };
+      for (const id in local) {
+        if (!merged[id]) {
+          merged[id] = local[id];
+        } else {
+          const localTime = new Date(local[id].lastRead || 0).getTime();
+          const remoteTime = new Date(merged[id].lastRead || 0).getTime();
+          if (localTime > remoteTime) {
+            merged[id] = local[id];
+          }
+        }
+      }
+      return merged;
+    }
+
+    function syncProgressToDrive() {
+      localStorage.setItem('nr_progress', JSON.stringify(state.progress));
+      // Envío POST sin bloqueo hacia Google Apps Script
+      fetch(state.apiUrl, {
+        method: 'POST',
+        body: JSON.stringify({
+          pin: state.pin,
+          action: 'saveProgress',
+          progress: state.progress
+        })
+      }).catch(err => console.warn("Sincronización en segundo plano pendiente:", err));
+    }
+
+    // ================= GENERADOR DE PORTADAS MINIMALISTAS POR UNIVERSO =================
+    function getCoverStyle(universe, title) {
+      const u = (universe || '').toLowerCase();
+      // Paletas elegantes en negro, azul medianoche y morado según universo
+      if (u.includes('harry') || u.includes('slytherin') || u.includes('hogwarts')) {
+        return {
+          gradient: 'from-[#071318] via-[#0d1f2d] to-[#1e1b4b]',
+          accent: 'text-emerald-300',
+          border: 'border-emerald-500/25',
+          symbol: '✦'
+        };
+      }
+      if (u.includes('haikyuu') || u.includes('karasuno')) {
+        return {
+          gradient: 'from-[#090d16] via-[#131c31] to-[#31102f]',
+          accent: 'text-amber-300',
+          border: 'border-amber-500/25',
+          symbol: '◈'
+        };
+      }
+      if (u.includes('black clover') || u.includes('clover')) {
+        return {
+          gradient: 'from-[#08070f] via-[#161032] to-[#2e1065]',
+          accent: 'text-purple-300',
+          border: 'border-purple-500/30',
+          symbol: '❖'
+        };
+      }
+      if (u.includes('fire force')) {
+        return {
+          gradient: 'from-[#0c0811] via-[#1e112a] to-[#3b0d2c]',
+          accent: 'text-rose-300',
+          border: 'border-rose-500/25',
+          symbol: '✧'
+        };
+      }
+      if (u.includes('código') || u.includes('codigo') || u.includes('original') || u.includes('crossover')) {
+        return {
+          gradient: 'from-[#07070b] via-[#121633] to-[#4c1d95]',
+          accent: 'text-violet-300',
+          border: 'border-violet-400/30',
+          symbol: '☾'
+        };
+      }
+
+      // Hash determinista para cualquier otra carpeta nueva que cree en el futuro
+      const palettes = [
+        { gradient: 'from-[#07070b] via-[#0d1326] to-[#3b0764]', accent: 'text-purple-300', border: 'border-purple-500/25', symbol: '✦' },
+        { gradient: 'from-[#060913] via-[#0f172a] to-[#1e1b4b]', accent: 'text-indigo-300', border: 'border-indigo-500/25', symbol: '◈' },
+        { gradient: 'from-[#09070e] via-[#17112b] to-[#4a044e]', accent: 'text-fuchsia-300', border: 'border-fuchsia-500/25', symbol: '☾' }
+      ];
+      let hash = 0;
+      for (let i = 0; i < universe.length; i++) hash = universe.charCodeAt(i) + ((hash << 5) - hash);
+      return palettes[Math.abs(hash) % palettes.length];
+    }
+
+    // ================= RENDERIZADO DE BIBLIOTECA Y FILTROS =================
+    function renderLibrary() {
+      renderContinueReading();
+      renderUniverseChips();
+      renderStoriesGrid();
+      lucide.createIcons();
+    }
+
+    function renderContinueReading() {
+      const section = document.getElementById('continue-reading-section');
+      const list = document.getElementById('continue-reading-list');
+      const countEl = document.getElementById('continue-count');
+
+      // Filtrar historias que tienen progreso de lectura registrado
+      const inProgress = state.stories
+        .filter(s => state.progress[s.id] && typeof state.progress[s.id].chapterIndex === 'number')
+        .sort((a, b) => {
+          const tA = new Date(state.progress[a.id].lastRead || 0).getTime();
+          const tB = new Date(state.progress[b.id].lastRead || 0).getTime();
+          return tB - tA;
+        });
+
+      if (inProgress.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      countEl.textContent = `${inProgress.length} ${inProgress.length === 1 ? 'lectura' : 'lecturas'}`;
+
+      list.innerHTML = inProgress.map(story => {
+        const prog = state.progress[story.id];
+        const style = getCoverStyle(story.universe, story.title);
+        const capNum = (prog.chapterIndex || 0) + 1;
+        const totalCaps = prog.totalChapters || '?';
+        const percent = prog.totalChapters
+          ? Math.min(100, Math.round((capNum / prog.totalChapters) * 100))
+          : (prog.scrollPercent || 25);
+
+        return `
+          <div onclick="openStoryDirect('${story.id}')" class="shrink-0 w-64 sm:w-72 p-3 rounded-2xl bg-midnight/90 hover:bg-twilight border border-white/10 hover:border-purple-500/35 flex items-center gap-3.5 cursor-pointer transition group">
+            <!-- Mini portada -->
+            <div class="w-12 h-16 shrink-0 rounded-lg bg-gradient-to-br ${style.gradient} ${style.border} border relative overflow-hidden book-spine flex items-center justify-center p-1.5">
+              <span class="text-xs font-serif font-bold text-white/90 text-center line-clamp-2 leading-tight">${escapeHtml(story.title)}</span>
+            </div>
+
+            <!-- Info de progreso -->
+            <div class="flex-1 min-w-0">
+              <span class="text-[10px] font-semibold uppercase tracking-wider ${style.accent} block truncate">${escapeHtml(story.universe)}</span>
+              <h3 class="text-sm font-bold text-white truncate group-hover:text-purple-200 transition">${escapeHtml(story.title)}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5 truncate">Cap. ${capNum}${totalCaps !== '?' ? ` de ${totalCaps}` : ''}</p>
+              
+              <!-- Barra de progreso morada -->
+              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2">
+                <div class="h-full bg-gradient-to-r from-nocturna-600 to-nocturna-glow rounded-full" style="width: ${percent}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderUniverseChips() {
+      const container = document.getElementById('universe-filters');
+      const universesSet = new Set(state.stories.map(s => s.universe));
+      const filters = ["Todos", "Favoritos", ...Array.from(universesSet)];
+
+      container.innerHTML = filters.map(filter => {
+        const isActive = state.selectedUniverse === filter;
+        const activeClasses = isActive
+          ? "bg-nocturna-600 text-white border-nocturna-500 shadow-md shadow-nocturna-600/25"
+          : "bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 border-white/10";
+
+        const icon = filter === "Favoritos" ? `<i data-lucide="heart" class="w-3 h-3 fill-current"></i>` : "";
+
+        return `
+          <button onclick="selectUniverseFilter('${escapeAttr(filter)}')" class="shrink-0 px-3.5 py-1.5 rounded-full border text-xs font-medium flex items-center gap-1.5 transition active:scale-95 ${activeClasses}">
+            ${icon}
+            <span>${escapeHtml(filter)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectUniverseFilter(universe) {
+      state.selectedUniverse = universe;
+      renderUniverseChips();
+      renderStoriesGrid();
+      lucide.createIcons();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (state.searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderStoriesGrid();
+      lucide.createIcons();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = "";
+      handleSearch("");
+    }
+
+    function renderStoriesGrid() {
+      const grid = document.getElementById('stories-grid');
+      const emptyState = document.getElementById('empty-filter-state');
+      const counter = document.getElementById('stories-counter');
+
+      const filtered = state.stories.filter(story => {
+        const isFav = Boolean(state.progress[story.id]?.favorite);
+        if (state.selectedUniverse === "Favoritos" && !isFav) return false;
+        if (state.selectedUniverse !== "Todos" && state.selectedUniverse !== "Favoritos" && story.universe !== state.selectedUniverse) {
+          return false;
+        }
+        if (state.searchQuery) {
+          const matchTitle = story.title.toLowerCase().includes(state.searchQuery);
+          const matchUniverse = story.universe.toLowerCase().includes(state.searchQuery);
+          const matchSaga = (story.saga || '').toLowerCase().includes(state.searchQuery);
+          return matchTitle || matchUniverse || matchSaga;
+        }
+        return true;
+      });
+
+      counter.textContent = `${filtered.length} ${filtered.length === 1 ? 'historia' : 'historias'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(story => {
+        const style = getCoverStyle(story.universe, story.title);
+        const prog = state.progress[story.id];
+        const isFav = Boolean(prog?.favorite);
+        const hasProgress = prog && typeof prog.chapterIndex === 'number';
+        const formattedDate = formatRelativeDate(story.lastUpdated);
+
+        return `
+          <div onclick="openStoryModal('${story.id}')" class="group flex flex-col cursor-pointer">
+            <!-- Portada Editorial Minimalista -->
+            <div class="aspect-[2/3] w-full rounded-2xl bg-gradient-to-br ${style.gradient} ${style.border} border relative overflow-hidden book-spine p-4 flex flex-col justify-between shadow-lg group-hover:shadow-purple-900/30 group-hover:-translate-y-1 transition-all duration-300">
+              
+              <!-- Brillo sutil superior -->
+              <div class="absolute -top-10 -right-10 w-28 h-28 bg-white/[0.04] rounded-full blur-xl pointer-events-none"></div>
+
+              <!-- Top: Universo + Favorito -->
+              <div class="relative z-10 flex items-start justify-between gap-1 pl-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-sm border border-white/10 text-[9px] font-semibold uppercase tracking-wider ${style.accent} truncate max-w-[80%]">
+                  ${escapeHtml(story.saga ? `${story.universe} · ${story.saga}` : story.universe)}
+                </span>
+
+                ${isFav ? `
+                  <span class="w-6 h-6 rounded-full bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
+                    <i data-lucide="heart" class="w-3 h-3 fill-current"></i>
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- Centro: Título de la historia -->
+              <div class="relative z-10 pl-1.5 my-auto py-2">
+                <div class="text-xs ${style.accent} opacity-70 mb-1.5">${style.symbol}</div>
+                <h3 class="font-serif font-bold text-base sm:text-lg text-white leading-snug line-clamp-4 group-hover:text-purple-100 transition">
+                  ${escapeHtml(story.title)}
+                </h3>
+              </div>
+
+              <!-- Bottom: Firma y estado de lectura -->
+              <div class="relative z-10 pl-1.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300/80">
+                <span class="tracking-widest uppercase text-[9px] opacity-75">MPNocturna</span>
+                ${hasProgress ? `<span class="px-1.5 py-0.5 rounded bg-nocturna-600/40 text-purple-200 font-medium">Cap. ${prog.chapterIndex + 1}</span>` : ''}
+              </div>
+            </div>
+
+            <!-- Metadatos debajo de la portada -->
+            <div class="mt-2.5 px-0.5">
+              <h4 class="text-xs sm:text-sm font-semibold text-slate-100 truncate group-hover:text-purple-300 transition">${escapeHtml(story.title)}</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5 truncate">${story.saga ? `${escapeHtml(story.saga)} · ` : ''}${formattedDate}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ================= MODAL DE DETALLES DE HISTORIA =================
+    async function openStoryModal(storyId) {
+      const story = state.stories.find(s => s.id === storyId);
+      if (!story) return;
+
+      state.activeModalStoryId = storyId;
+      const modal = document.getElementById('story-modal');
+      const style = getCoverStyle(story.universe, story.title);
+      const prog = state.progress[storyId] || {};
+
+      // Renderizar mini portada dentro del modal
+      const coverEl = document.getElementById('modal-cover');
+      coverEl.className = `w-32 h-48 shrink-0 rounded-xl shadow-xl relative overflow-hidden book-spine flex flex-col justify-between p-3.5 border ${style.border} bg-gradient-to-br ${style.gradient}`;
+      coverEl.innerHTML = `
+        <div class="pl-1 text-[10px] ${style.accent} opacity-80">${style.symbol}</div>
+        <div class="pl-1 font-serif font-bold text-xs text-white leading-snug line-clamp-4">${escapeHtml(story.title)}</div>
+        <div class="pl-1 text-[8px] uppercase tracking-widest text-white/50">MPNocturna</div>
+      `;
+
+      document.getElementById('modal-universe').textContent = story.universe;
+      document.getElementById('modal-title').textContent = story.title;
+      document.getElementById('modal-updated').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i><span>Actualizado ${formatRelativeDate(story.lastUpdated)}</span>`;
+
+      // Botón leer / continuar
+      const readBtnText = document.getElementById('modal-read-btn-text');
+      if (typeof prog.chapterIndex === 'number') {
+        readBtnText.textContent = `Continuar · Cap. ${prog.chapterIndex + 1}`;
+      } else {
+        readBtnText.textContent = "Comenzar lectura";
+      }
+
+      updateModalFavoriteUI(Boolean(prog.favorite));
+
+      // Mostrar modal
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+
+      // Cargar capítulos desde caché o desde Google Apps Script
+      const loader = document.getElementById('modal-chapters-loader');
+      const listEl = document.getElementById('modal-chapters-list');
+      const countEl = document.getElementById('modal-chapters-count');
+
+      listEl.innerHTML = "";
+      loader.classList.remove('hidden');
+      countEl.textContent = "Cargando...";
+
+      try {
+        const fullStory = await fetchStoryContent(storyId);
+        loader.classList.add('hidden');
+        const chapters = fullStory.chapters || [];
+        countEl.textContent = `${chapters.length} ${chapters.length === 1 ? 'capítulo' : 'capítulos'}`;
+
+        // Guardar total de capítulos en progreso si ya estaba iniciada
+        if (state.progress[storyId]) {
+          state.progress[storyId].totalChapters = chapters.length;
+        }
+
+        if (chapters.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Este documento aún no tiene texto.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = chapters.map((ch, idx) => {
+          const isCurrent = prog.chapterIndex === idx;
+          return `
+            <button onclick="openReader('${storyId}', ${idx})" class="w-full p-3 rounded-xl ${isCurrent ? 'bg-nocturna-600/20 border-purple-500/40 text-purple-200' : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/5 text-slate-200'} border flex items-center justify-between gap-3 text-left transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-white/5 text-[11px] font-semibold text-slate-400 flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="text-xs sm:text-sm font-medium truncate">${escapeHtml(ch.title)}</span>
+              </div>
+              ${isCurrent ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-nocturna-600 text-white shrink-0">Leyendo</span>` : `<i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i>`}
+            </button>
+          `;
+        }).join('');
+        lucide.createIcons();
+      } catch (err) {
+        loader.classList.add('hidden');
+        countEl.textContent = "Error";
+        listEl.innerHTML = `<p class="text-xs text-rose-400 py-4 text-center">No se pudieron cargar los capítulos. Intenta de nuevo.</p>`;
+      }
+    }
+
+    function closeStoryModal() {
+      document.getElementById('story-modal').classList.add('hidden');
+      state.activeModalStoryId = null;
+    }
+
+    function updateModalFavoriteUI(isFav) {
+      const btn = document.getElementById('modal-fav-btn');
+      const icon = document.getElementById('modal-fav-icon');
+      const text = document.getElementById('modal-fav-text');
+
+      if (isFav) {
+        btn.className = "px-4 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 flex items-center gap-2 text-sm font-medium transition active:scale-95";
+        icon.classList.add('fill-current');
+        text.textContent = "En favoritos";
+      } else {
+        btn.className = "px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 flex items-center gap-2 text-sm font-medium transition active:scale-95";
+        icon.classList.remove('fill-current');
+        text.textContent = "Favorito";
+      }
+    }
+
+    function toggleFavoriteFromModal() {
+      const id = state.activeModalStoryId;
+      if (!id) return;
+
+      if (!state.progress[id]) state.progress[id] = {};
+      state.progress[id].favorite = !state.progress[id].favorite;
+      state.progress[id].lastRead = state.progress[id].lastRead || new Date().toISOString();
+
+      updateModalFavoriteUI(state.progress[id].favorite);
+      syncProgressToDrive();
+      renderStoriesGrid();
+      lucide.createIcons();
+      showToast(state.progress[id].favorite ? "Añadido a favoritos" : "Quitado de favoritos");
+    }
+
+    function startReadingFromModal() {
+      const id = state.activeModalStoryId;
+      if (!id) return;
+      const savedIdx = state.progress[id]?.chapterIndex || 0;
+      openReader(id, savedIdx);
+    }
+
+    async function openStoryDirect(storyId) {
+      const savedIdx = state.progress[storyId]?.chapterIndex || 0;
+      openReader(storyId, savedIdx);
+    }
+
+    async function fetchStoryContent(storyId) {
+      if (state.storyCache[storyId]) {
+        return state.storyCache[storyId];
+      }
+      const data = await callAppsScript({ pin: state.pin, action: 'story', id: storyId });
+      if (data.error) throw new Error(data.error);
+      state.storyCache[storyId] = data;
+      return data;
+    }
+
+    // ================= MODO LECTURA INMERSIVO (READER VIEW) =================
+    async function openReader(storyId, chapterIndex = 0) {
+      closeStoryModal();
+
+      // Mostrar vista de lectura con estado de carga si no está en caché
+      document.getElementById('library-view').classList.add('hidden');
+      const readerView = document.getElementById('reader-view');
+      readerView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      const paragraphsEl = document.getElementById('reader-paragraphs');
+      const titleEl = document.getElementById('reader-chapter-title');
+      const storyNameEl = document.getElementById('reader-story-name');
+      const metaEl = document.getElementById('reader-chapter-meta');
+
+      const metaStory = state.stories.find(s => s.id === storyId);
+      storyNameEl.textContent = metaStory ? metaStory.title : "Cargando...";
+      titleEl.textContent = "Abriendo capítulo...";
+      metaEl.textContent = "";
+      paragraphsEl.innerHTML = `
+        <div class="py-20 flex flex-col items-center justify-center text-center">
+          <div class="w-9 h-9 rounded-full border-2 border-purple-500/20 border-t-nocturna-glow animate-spin mb-3"></div>
+          <p class="text-xs text-slate-400">Preparando lectura desde Drive...</p>
+        </div>
+      `;
+
+      try {
+        const fullStory = await fetchStoryContent(storyId);
+        const chapters = fullStory.chapters || [];
+        const safeIdx = Math.max(0, Math.min(chapterIndex, chapters.length - 1));
+
+        state.reader.storyId = storyId;
+        state.reader.chapterIndex = safeIdx;
+
+        renderReaderChapter(fullStory, safeIdx);
+      } catch (err) {
+        paragraphsEl.innerHTML = `
+          <div class="py-16 text-center">
+            <p class="text-sm text-rose-400 mb-3">Error al cargar el contenido de la historia.</p>
+            <button onclick="exitReader()" class="px-4 py-2 rounded-xl bg-white/10 text-xs text-white">Volver a la biblioteca</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderReaderChapter(fullStory, idx) {
+      const chapters = fullStory.chapters || [];
+      const chapter = chapters[idx] || { title: "Sin contenido", paragraphs: ["Este documento está vacío."] };
+
+      document.getElementById('reader-story-name').textContent = fullStory.title;
+      document.getElementById('reader-chapter-title').textContent = chapter.title;
+      document.getElementById('reader-header-chapter').textContent = chapter.title;
+      document.getElementById('reader-chapter-meta').textContent = `Capítulo ${idx + 1} de ${chapters.length}`;
+
+      const paragraphsEl = document.getElementById('reader-paragraphs');
+      paragraphsEl.innerHTML = chapter.paragraphs
+        .map(p => `<p class="text-pretty">${escapeHtml(p)}</p>`)
+        .join('');
+
+      // Botones anterior / siguiente
+      document.getElementById('btn-prev-chapter').disabled = idx <= 0;
+      document.getElementById('btn-next-chapter').disabled = idx >= chapters.length - 1;
+
+      // Rellenar drawer de capítulos
+      document.getElementById('drawer-story-title').textContent = fullStory.title;
+      document.getElementById('drawer-chapters-list').innerHTML = chapters.map((ch, i) => `
+        <button onclick="jumpToChapter(${i})" class="w-full p-3 rounded-xl ${i === idx ? 'bg-nocturna-600/25 text-purple-200 border border-purple-500/40 font-semibold' : 'hover:bg-white/5 text-slate-300'} flex items-center gap-3 text-left text-xs sm:text-sm transition">
+          <span class="w-6 h-6 rounded-lg bg-white/5 text-[11px] flex items-center justify-center shrink-0">${i + 1}</span>
+          <span class="truncate">${escapeHtml(ch.title)}</span>
+        </button>
+      `).join('');
+
+      // Guardar progreso automáticamente en localStorage y Drive
+      const prevProg = state.progress[fullStory.id] || {};
+      state.progress[fullStory.id] = {
+        ...prevProg,
+        chapterIndex: idx,
+        totalChapters: chapters.length,
+        lastRead: new Date().toISOString()
+      };
+      syncProgressToDrive();
+
+      // Mostrar barra superior y resetear scroll
+      document.getElementById('reader-header').style.transform = 'translateY(0)';
+      document.getElementById('reader-scroll-bar').style.width = '0%';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function changeChapter(delta) {
+      const fullStory = state.storyCache[state.reader.storyId];
+      if (!fullStory) return;
+      const nextIdx = state.reader.chapterIndex + delta;
+      if (nextIdx >= 0 && nextIdx < fullStory.chapters.length) {
+        state.reader.chapterIndex = nextIdx;
+        renderReaderChapter(fullStory, nextIdx);
+      }
+    }
+
+    function jumpToChapter(idx) {
+      toggleChapterDrawer();
+      const fullStory = state.storyCache[state.reader.storyId];
+      if (!fullStory) return;
+      state.reader.chapterIndex = idx;
+      renderReaderChapter(fullStory, idx);
+    }
+
+    function exitReader() {
+      document.getElementById('reader-settings-panel').classList.add('hidden');
+      document.getElementById('chapter-drawer').classList.add('hidden');
+      document.getElementById('reader-view').classList.add('hidden');
+      document.getElementById('library-view').classList.remove('hidden');
+      renderLibrary();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function handleReaderScroll() {
+      if (document.getElementById('reader-view').classList.contains('hidden')) return;
+
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const percent = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+
+      document.getElementById('reader-scroll-bar').style.width = `${percent}%`;
+
+      // Ocultar barra flotante al bajar para lectura inmersiva, mostrar al subir
+      const header = document.getElementById('reader-header');
+      if (scrollTop > 120 && scrollTop > state.reader.lastScrollY) {
+        header.style.transform = 'translateY(-120%)';
+        document.getElementById('reader-settings-panel').classList.add('hidden');
+      } else {
+        header.style.transform = 'translateY(0)';
+      }
+      state.reader.lastScrollY = scrollTop;
+    }
+
+    // ================= AJUSTES DE LECTURA (Aa) =================
+    function toggleReaderSettings() {
+      document.getElementById('reader-settings-panel').classList.toggle('hidden');
+    }
+
+    function toggleChapterDrawer() {
+      document.getElementById('chapter-drawer').classList.toggle('hidden');
+    }
+
+    function setReaderSetting(key, value) {
+      state.settings[key] = value;
+      localStorage.setItem('nr_reader_settings', JSON.stringify(state.settings));
+      applyReaderSettings();
+    }
+
+    function applyReaderSettings() {
+      const readerView = document.getElementById('reader-view');
+      const paragraphsEl = document.getElementById('reader-paragraphs');
+
+      // 1. Tema
+      readerView.classList.remove('reader-theme-obsidian', 'reader-theme-purple', 'reader-theme-sepia');
+      readerView.classList.add(`reader-theme-${state.settings.theme}`);
+
+      // 2. Tamaño de texto
+      const sizeMap = {
+        sm: 'text-base',
+        md: 'text-lg',
+        lg: 'text-xl',
+        xl: 'text-2xl'
+      };
+      // 3. Tipografía
+      const fontMap = {
+        sans: 'font-sans',
+        serif: 'font-serif',
+        mono: 'font-mono'
+      };
+      // 4. Interlineado
+      const leadingMap = {
+        compact: 'leading-normal space-y-4',
+        normal: 'leading-relaxed space-y-5',
+        relaxed: 'leading-loose space-y-7'
+      };
+
+      paragraphsEl.className = `${fontMap[state.settings.fontFamily]} ${sizeMap[state.settings.fontSize]} ${leadingMap[state.settings.lineHeight]} transition-all duration-200`;
+
+      // Resaltar botones activos en el panel Aa
+      document.querySelectorAll('.setting-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-nocturna-glow', 'bg-nocturna-600/30', 'text-white');
+      });
+
+      ['fontSize', 'fontFamily', 'lineHeight', 'theme'].forEach(k => {
+        const activeBtn = document.querySelector(`[data-setting="${k}-${state.settings[k]}"]`);
+        if (activeBtn) {
+          activeBtn.classList.add('ring-2', 'ring-nocturna-glow', 'bg-nocturna-600/30', 'text-white');
+        }
+      });
+    }
+
+    // ================= MODAL DE CONFIGURACIÓN URL / PIN =================
+    function openConfigModal() {
+      document.getElementById('config-url-input').value = state.apiUrl;
+      document.getElementById('config-pin-input').value = state.pin || localStorage.getItem('nr_custom_default_pin') || DEFAULT_PIN;
+      document.getElementById('config-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.add('hidden');
+    }
+
+    function saveConfigModal() {
+      const newUrl = document.getElementById('config-url-input').value.trim();
+      const newPin = document.getElementById('config-pin-input').value.trim();
+
+      if (newUrl) {
+        state.apiUrl = newUrl;
+        localStorage.setItem('nr_api_url', newUrl);
+      }
+      if (newPin) {
+        localStorage.setItem('nr_custom_default_pin', newPin);
+        if (state.pin) {
+          state.pin = newPin;
+          localStorage.setItem('nr_validated_pin', newPin);
+        }
+      }
+
+      closeConfigModal();
+      showToast("Configuración guardada");
+      if (state.pin) {
+        state.storyCache = {};
+        refreshLibrary(true);
+      }
+    }
+
+    function resetDefaultConfig() {
+      document.getElementById('config-url-input').value = DEFAULT_API_URL;
+      document.getElementById('config-pin-input').value = DEFAULT_PIN;
+    }
+
+    // ================= UTILIDADES =================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    function formatRelativeDate(isoString) {
+      if (!isoString) return "";
+      const date = new Date(isoString);
+      const diffDays = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return "Hoy";
+      if (diffDays === 1) return "Ayer";
+      if (diffDays < 30) return `Hace ${diffDays} días`;
+      return date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
